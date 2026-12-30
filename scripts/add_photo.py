@@ -15,9 +15,8 @@ INDEX = os.path.join(ROOT, "photos.json")
 API = "https://commons.wikimedia.org/w/api.php"
 REPO = os.environ.get("GITHUB_REPOSITORY", "daily-landscapes")
 UA = f"DailyLandscapesBot/1.0 (https://github.com/{REPO}; GitHub Actions, one request batch per week)"
-QUERY = ('incategory:"Featured_pictures_on_Wikimedia_Commons" '
-         '(hastemplate:"Cc-zero" OR hastemplate:"PD-self" OR hastemplate:"PD-author" OR hastemplate:"PD-USGov") '
-         '(landscape OR mountain OR lake OR valley OR coast OR desert OR canyon OR glacier OR island)')
+TEMPLATES = ["Cc-zero", "PD-self", "PD-author", "PD-USGov"]
+WORDS = "(landscape OR mountain OR lake OR valley OR coast OR desert OR canyon OR glacier)"
 SKIP_WORDS = re.compile(r"\b(portrait|people|person|man|woman|girl|boy|child|crowd|wedding|festival|selfie)\b", re.I)
 OK_LICENSE = re.compile(r"CC0|Public domain", re.I)
 
@@ -39,13 +38,16 @@ def clean(html):
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html or "")).strip()
 
 
-def candidates(offset):
+def candidates(template, offset):
+    query = f'incategory:"Featured_pictures_on_Wikimedia_Commons" hastemplate:"{template}" {WORDS}'
     d = get({"action": "query", "generator": "search", "gsrnamespace": 6, "gsrlimit": 50,
-             "gsroffset": offset, "gsrsearch": QUERY, "prop": "imageinfo|coordinates",
+             "gsroffset": offset, "gsrsearch": query, "prop": "imageinfo|coordinates",
              "colimit": "max", "iiprop": "extmetadata|size|url", "iiurlwidth": 1280,
              "iiextmetadatafilter": "LicenseShortName|Artist|ObjectName|ImageDescription"})
+    if "error" in d:
+        print("Commons API error:", d["error"], file=sys.stderr)
     pages = list(d.get("query", {}).get("pages", {}).values())
-    print(f"offset {offset}: {len(pages)} search results", file=sys.stderr)
+    print(f"{template} offset {offset}: {len(pages)} search results", file=sys.stderr)
     for p in pages:
         ii = p["imageinfo"][0]
         m = ii.get("extmetadata", {})
@@ -68,11 +70,11 @@ def outside_europe(c):
 def main():
     index = json.load(open(INDEX, encoding="utf-8"))
     have = {x["source"] for x in index}
-    offsets = [0, 50, 100, 150, 200]
-    random.shuffle(offsets)
+    tries = [(t, o) for t in TEMPLATES for o in (0, 50, 100)]
+    random.shuffle(tries)
     pool = []
-    for off in offsets:
-        pool = [c for c in candidates(off) if c["ii"]["descriptionurl"] not in have]
+    for t, off in tries:
+        pool = [c for c in candidates(t, off) if c["ii"]["descriptionurl"] not in have]
         print(f"  {len(pool)} usable", file=sys.stderr)
         if pool:
             break
