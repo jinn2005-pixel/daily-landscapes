@@ -39,13 +39,14 @@ def clean(html):
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html or "")).strip()
 
 
-def candidates():
-    offset = random.choice([0, 50, 100, 150])
+def candidates(offset):
     d = get({"action": "query", "generator": "search", "gsrnamespace": 6, "gsrlimit": 50,
              "gsroffset": offset, "gsrsearch": QUERY, "prop": "imageinfo|coordinates",
-             "iiprop": "extmetadata|size|url", "iiurlwidth": 1280,
+             "colimit": "max", "iiprop": "extmetadata|size|url", "iiurlwidth": 1280,
              "iiextmetadatafilter": "LicenseShortName|Artist|ObjectName|ImageDescription"})
-    for p in d.get("query", {}).get("pages", {}).values():
+    pages = list(d.get("query", {}).get("pages", {}).values())
+    print(f"offset {offset}: {len(pages)} search results", file=sys.stderr)
+    for p in pages:
         ii = p["imageinfo"][0]
         m = ii.get("extmetadata", {})
         meta = {k: clean(m.get(k, {}).get("value", "")) for k in
@@ -67,7 +68,15 @@ def outside_europe(c):
 def main():
     index = json.load(open(INDEX, encoding="utf-8"))
     have = {x["source"] for x in index}
-    pool = [c for c in candidates() if c["ii"]["descriptionurl"] not in have]
+    offsets = [0, 50, 100, 150, 200]
+    random.shuffle(offsets)
+    pool = []
+    for off in offsets:
+        pool = [c for c in candidates(off) if c["ii"]["descriptionurl"] not in have]
+        print(f"  {len(pool)} usable", file=sys.stderr)
+        if pool:
+            break
+        time.sleep(5)
     if not pool:
         print("no new photo found this time")
         return
