@@ -168,5 +168,22 @@
     "auto": false,
     "width": 1000,
     "height": 666
+  },
+  {
+    "file": "photos/011-ipanema-and-leblon-as-seen-from-morro-dois-irm-os-.jpg",
+    "title": "Ipanema and Leblon as seen from Morro Dois Irmãos, with Lagoa and Cantagalo in the background, Rio de Janeiro, Brazil",
+    "place": "Ipanema and Leblon as seen from Morro Dois Irmãos, with Lagoa and Cantagalo in the background, Rio de Janeiro, Brazil",
+    "place_zh": "",
+    "country": "",
+    "country_zh": "",
+    "lat": -22.99547,
+    "lon": -43.24676,
+    "author": "Wilfredo Rodríguez (Wilfredor)",
+    "license": "CC0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ipanema_and_Leblon_as_seen_from_Morro_Dois_Irm%C3%A3os,_with_Lagoa_and_Cantagalo_in_the_background,_Rio_de_Janeiro,_Brazil.jpg",
+    "added": "2026-12-30",
+    "auto": true,
+    "width": 1000,
+    "height": 487
   }
 ]
