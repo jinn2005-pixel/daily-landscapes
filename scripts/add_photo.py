@@ -27,7 +27,12 @@ def get(params):
         req = urllib.request.Request(url, headers={"User-Agent": UA})
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
-                return json.load(r)
+                d = json.load(r)
+            if d.get("error", {}).get("code") in ("cirrussearch-too-busy-error", "maxlag"):
+                print("busy, waiting:", d["error"]["code"], file=sys.stderr)
+                time.sleep(20 * (attempt + 1))
+                continue
+            return d
         except Exception as e:  # rate limit or network hiccup
             print("retry:", e, file=sys.stderr)
             time.sleep(30 * (attempt + 1))
