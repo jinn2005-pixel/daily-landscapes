@@ -1,0 +1,28 @@
+name: Add a landscape photo
+
+on:
+  schedule:
+    - cron: "0 0 * * 1"   # every Monday 00:00 UTC = 08:00 Taipei
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow==11.0.0
+      - run: python scripts/add_photo.py
+      - name: Commit new photo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add photos photos.json
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git commit -m "Add weekly landscape photo"
+          git push
